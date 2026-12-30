@@ -187,11 +187,19 @@ class Engine:
                 # The Mini must receive processing feedback during STT too.
                 # A short/noisy utterance can make Whisper take longer than AI.
                 with ProcessingHeartbeat(tracked,stream) as heartbeat:
-                    segments, _ = self.model.transcribe(pcm, language=transcription_language(load_speech_preferences(ROOT)), beam_size=load_speech_preferences(ROOT)['whisper_beam_size'],
-                        temperature=0, max_new_tokens=128, condition_on_previous_text=False,
-                        initial_prompt=load_speech_preferences(ROOT)['whisper_prompt'],
-                        vad_filter=False)
-                    segments = list(segments)
+                    from openai_stt import transcribe
+                    from speech_preferences import audio_setting
+                    audio_config = load_speech_preferences(ROOT)
+                    cloud_text = transcribe(ROOT, pcm, transcription_language(audio_config), audio_config)
+                    report['stt_provider'] = 'whisper' if cloud_text is None else 'openai'
+                    if cloud_text is None:
+                        segments, _ = self.model.transcribe(pcm, language=transcription_language(load_speech_preferences(ROOT)), beam_size=load_speech_preferences(ROOT)['whisper_beam_size'],
+                            temperature=0, max_new_tokens=128, condition_on_previous_text=False,
+                            initial_prompt=load_speech_preferences(ROOT)['whisper_prompt'],
+                            vad_filter=False)
+                        segments = list(segments)
+                    else:
+                        segments = []  # Cloud text has no Whisper confidence metrics.
                     check_cancelled()
                     if stt_diagnostics_active(ROOT):
                         from stt_diagnostics import segment_summary
@@ -206,7 +214,7 @@ class Engine:
                     if segments:
                         report['stt_min_logprob'] = round(min(getattr(s,'avg_logprob',0) for s in segments),3)
                         report['stt_max_no_speech_prob'] = round(max(getattr(s,'no_speech_prob',0) for s in segments),3)
-                    recognized_text = ' '.join(segment.text for segment in segments).strip()
+                    recognized_text = cloud_text if cloud_text is not None else ' '.join(segment.text for segment in segments).strip()
                     enforce_selection(stt_complete=True)
                     capture_end=getattr(output,'capture_ended_at',None)
                     if type(capture_end) not in (int,float) or not math.isfinite(capture_end):capture_end=report['started']
@@ -245,6 +253,7 @@ class Engine:
                     checkpoint('whisper')
                     logging.info('[native-bot] recognized_chars=%s audio_seconds=%s',
                                  len(question), report['audio_seconds'])
+                    realtime = None
                     history = self.memory.messages()
                     report['history_messages'] = len(history)
                     ending=command_matches(ROOT,'conversation_end',question)
@@ -294,7 +303,13 @@ class Engine:
                             return candidate
                         try:
                             check_cancelled()
-                            response = answer(question, history=history,retry_transcription=retry_transcription)
+                            options = {}
+                            if audio_setting(audio_config, 'realtime') == 'openai':
+                                from openai_realtime import RealtimeTurn
+                                realtime = RealtimeTurn(ROOT, pcm, audio_config)
+                                options['realtime'] = realtime
+                            response = answer(question, history=history,
+                                              retry_transcription=retry_transcription, **options)
                         except ProbeClaimed:
                             response=''
                 report['processing_keepalive_pings']=heartbeat.pings
@@ -329,10 +344,25 @@ class Engine:
                 checkpoint('answer_dispatch')
                 report['times_seconds']['answer_dispatch']=round(max(0,
                     report['times_seconds']['answer_dispatch']-report['times_seconds'].get('whisper_retry',0)),3)
+                if realtime is not None and realtime.audio:
+                    import numpy as np_audio
+                    from native_s3_streaming import send_chunks
+                    from speaker_echo import remember_duration
+                    samples = np_audio.frombuffer(realtime.audio, dtype='<i2').astype('float32') / 32768
+                    remember_duration(ROOT, response, len(samples) / 24000, now=time.time())
+                    report['streamed_audio'] = send_chunks(
+                        tracked, stream, [(samples, 24000)], text=response, processing_started=True)
+                    if not tracked.terminal_sent:
+                        raise RuntimeError('Missing terminal audio marker')
+                    report['tts_voice'] = 'realtime/' + realtime.voice
+                    report['delivery'] = 'submitted'
+                    self.memory.add(question, response)
+                    return
                 logging.info('[native-bot] answer_chars=%s', len(response))
                 settings=load_speech_preferences(ROOT)
                 worker=getattr(self,'speech_worker',None)
-                if settings.get('speech_delivery_mode')=='streamed' and callable(getattr(worker,'chunks',None)) and not native_probe:
+                import openai_tts
+                if not openai_tts.enabled(settings) and settings.get('speech_delivery_mode')=='streamed' and callable(getattr(worker,'chunks',None)) and not native_probe:
                     from native_s3_streaming import send_chunks
                     from speaker_echo import remember_duration
                     echo_origin=time.time();previous_duration=0.
@@ -356,7 +386,11 @@ class Engine:
                     folder = Path(folder)
                     text_path, wav_path = folder / 'text.txt', folder / 'speech.wav'
                     text_path.write_text(response, encoding='utf-8')
-                    if getattr(self,'speech_worker',None) is not None:
+                    cloud_voice = openai_tts.speak(ROOT, response, wav_path, settings)
+                    check_cancelled()
+                    if cloud_voice:
+                        report['tts_voice'] = cloud_voice
+                    elif getattr(self,'speech_worker',None) is not None:
                         self.speech_worker.speak(text_path,wav_path)
                     else:
                         completed = subprocess.run([
@@ -368,7 +402,8 @@ class Engine:
                             raise RuntimeError('SAPI failed')
                     if not wav_path.is_file() or wav_path.stat().st_size <= 44:
                         raise RuntimeError('SAPI did not produce a nonempty WAV')
-                    report['tts_voice']=getattr(getattr(self,'speech_worker',None),'voice_id',None)
+                    if not cloud_voice:
+                        report['tts_voice'] = getattr(worker, 'voice_id', None)
                     checkpoint('sapi')
                     from native_s3_speaker import send_audio
                     timer_options={}

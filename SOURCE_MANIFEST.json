@@ -366,8 +366,8 @@
   },
   {
     "path": "app/configuration_contract.py",
-    "bytes": 6397,
-    "sha256": "4cfd537f047d369a52c463faec6925604427994e029d60227d3a08965ad015cd"
+    "bytes": 6467,
+    "sha256": "49ca050abd58b32636153172fd2c61c2d774d3322036cae2ff6232499dda0032"
   },
   {
     "path": "app/configuration_transaction.py",
@@ -576,8 +576,8 @@
   },
   {
     "path": "app/native_engine.py",
-    "bytes": 26795,
-    "sha256": "dea5dd32b7d5f3889996fb7feb4018d80fce0e2ccce0972280f83d173ca6d779"
+    "bytes": 29067,
+    "sha256": "9dfa4e1f1883afd83e9a81ebc7621927e1b2e226ee4dab17ac675291eed758e6"
   },
   {
     "path": "app/native_s3_speaker.py",
@@ -615,6 +615,21 @@
     "sha256": "87580b2363522f3eae2a1387dd7e5e07eb2dfe82e3a756d2cbba9949930ad1f0"
   },
   {
+    "path": "app/openai_realtime.py",
+    "bytes": 5587,
+    "sha256": "b5573375995bb6d17eee5bb30f30cfc8df5d1d40e1978c585f575952513b34a4"
+  },
+  {
+    "path": "app/openai_stt.py",
+    "bytes": 1437,
+    "sha256": "5a195cac87765420458bdd695d37d3badb1b643e23d6ef1f23719ab985604465"
+  },
+  {
+    "path": "app/openai_tts.py",
+    "bytes": 1377,
+    "sha256": "1a9dc208f0b4eab48c69f92bf9d4b1d5d9019245d390cc45f2b89a39601e7916"
+  },
+  {
     "path": "app/orphan_connection_recovery.py",
     "bytes": 2896,
     "sha256": "0d27964cb3e79991ada9689669c48e58c3adf484a5a8a0fe734ed9c62f2f84cb"
@@ -631,8 +646,8 @@
   },
   {
     "path": "app/panel/app.js",
-    "bytes": 159926,
-    "sha256": "fad2819457722448cbcb104a5dffa9bab86d170e380677639488deb0c2101439"
+    "bytes": 162716,
+    "sha256": "ab9d765f903a166dc9ce8acbe1203e9f6c46636b6b5b38efa14fd74e2db39c50"
   },
   {
     "path": "app/panel/favicon.svg",
@@ -906,13 +921,13 @@
   },
   {
     "path": "app/speech_pipeline.py",
-    "bytes": 5709,
-    "sha256": "31f67f64a3c6ccf06ab5ee2939beeaf5c016e5b8296bb767b2b359786d2a11c4"
+    "bytes": 5807,
+    "sha256": "a7e06d78288ae7756015de4e8bf5f1f9206c558593ab19a79b9a7a0526bb881a"
   },
   {
     "path": "app/speech_preferences.py",
-    "bytes": 7307,
-    "sha256": "ad7f8cf0c1eb22907afe00f6f0ce7ee850282df9254268dc623af20414f879e6"
+    "bytes": 8473,
+    "sha256": "e8fd44f630b1d81867d930a1e72f61cf0393a7efd40fb8186fa167bc1dd09611"
   },
   {
     "path": "app/speech_system_messages.py",
@@ -1156,8 +1171,8 @@
   },
   {
     "path": "docs/en/configuration.md",
-    "bytes": 25193,
-    "sha256": "d88ba4ff6b127fa5f90409d7e3d5959d93ae230d56f9ad823511c29e8c4dbd4d"
+    "bytes": 28200,
+    "sha256": "f6ffa4732db3591b50144980aa4a60bfe4d8a9f73319bfe05a826e9a62aece6d"
   },
   {
     "path": "docs/en/development.md",
@@ -1173,6 +1188,11 @@
     "path": "docs/en/installation.md",
     "bytes": 9106,
     "sha256": "e621f3d7dfd573aaf6ecc227e649e5b29ab117ce36c804ee15ba1cd1467e51b6"
+  },
+  {
+    "path": "docs/en/nest-mini-simulator.md",
+    "bytes": 1845,
+    "sha256": "987fb199a1fcdf75af9e06bac6ee9c9a9f9c7987062e91eaae0bc74192c586fe"
   },
   {
     "path": "docs/en/privacy.md",
@@ -1321,8 +1341,8 @@
   },
   {
     "path": "linux/requirements.txt",
-    "bytes": 326,
-    "sha256": "326b8947c870bf1f455f1f8ecc62f2a20e0602997f254abc52b59add72602d45"
+    "bytes": 345,
+    "sha256": "a98393b96ddd97008334f7bcc751b696ef807008f7dfe783b3bc392e42d6a9be"
   },
   {
     "path": "package-lock.json",
@@ -1730,6 +1750,21 @@
     "sha256": "151546df9d263fb3ed64836678c932ba6896f9aee027e4f2c7ad5113b538ef69"
   },
   {
+    "path": "tests/test_openai_realtime.py",
+    "bytes": 2641,
+    "sha256": "9e658207a8b93632684a9469aabba093e613130ff5546b56a328deb023bfe985"
+  },
+  {
+    "path": "tests/test_openai_stt.py",
+    "bytes": 1404,
+    "sha256": "27cc5555e64be689053d0725600247d7329a8b3b32fea05ec8dedb6e1ee74e73"
+  },
+  {
+    "path": "tests/test_openai_tts.py",
+    "bytes": 1520,
+    "sha256": "f0e8343d8c3d475c76f84074e855a33e5c313ed64c5a8a15c712646e66c5dfbe"
+  },
+  {
     "path": "tests/test_orphan_connection_recovery.py",
     "bytes": 3177,
     "sha256": "32306e5ac6bf508962c48f0c0334ae6a09bb2a59a857d9d3282206e27a1efd47"
@@ -1990,6 +2025,11 @@
     "sha256": "ee4c73432b0ed1d54c228132f1058ef0c6ba8e0046f4cd17b78e6aa4843b537f"
   },
   {
+    "path": "tests/test_voice_lab.py",
+    "bytes": 2917,
+    "sha256": "e49b5a77197727f52c1560e5e974e86d3378496025a113c7a760a46f9b5fe9ee"
+  },
+  {
     "path": "tests/test_voice_stability.py",
     "bytes": 2659,
     "sha256": "55d2b7e32fd16b312dcb676da19a37a27afe257fc082f295379821a893c98389"
@@ -2060,6 +2100,11 @@
     "sha256": "8db008f908117be4fb7f84f67fb19cd0f7312e36cd9c732114dde7cfc460b44a"
   },
   {
+    "path": "tools/nest_mini_simulator.py",
+    "bytes": 6424,
+    "sha256": "3d77f0b02265acd7f8c039cc229c0d7c4b29666d5a05800ffa1eb1e35aa22cd7"
+  },
+  {
     "path": "tools/prepare_release.py",
     "bytes": 2640,
     "sha256": "8721603426a3732929fda21be02eb63e332d2ea142b1808afb0cad265a20a950"
@@ -2121,8 +2166,8 @@
   },
   {
     "path": "tools/ui_smoke.cjs",
-    "bytes": 25416,
-    "sha256": "4973a06722a9cbc957e24430c9c6abf5cdeb3542d8c505fac68ad74544e7ace5"
+    "bytes": 26614,
+    "sha256": "ee8445d8bde9acdd469fcf75eb0c7e32f46b4de542bd703499e88a3d8e95f206"
   },
   {
     "path": "tools/ui_updates_smoke.cjs",

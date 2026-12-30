@@ -37,6 +37,23 @@ Model lists and access checks use the selected provider/key. A successful check 
 
 Effort and reply style stay in **Responses** and support speaker defaults/overrides. OpenAI uses the selected effort. DeepSeek maps Low to disabled thinking (`none`), Medium to `low`, and High to `high`. Higher effort can increase latency. Supported local timers/HA commands run before cloud AI; failed or uncertain home actions are not automatically replayed or moved to another provider.
 
+### Experimental OpenAI Realtime voice turns
+Install the updated Linux requirements, select the OpenAI API backend, configure
+its key and set `SPOOFOOGLE_REALTIME=openai` in the speaker process environment.
+Restart the process. Unset the variable and restart to disable. Optional settings
+are SPOOFOOGLE_REALTIME_MODEL (gpt-realtime) and SPOOFOOGLE_REALTIME_VOICE (marin).
+
+Local transcription and command routing still run first. For unmatched requests,
+the captured utterance and up to four turns of text history go to OpenAI over a
+new WebSocket per turn. The model can delegate the original recognized question
+once to the existing OpenAI agent with its Home Assistant tools. Both services
+can incur charges. Inform listeners about cloud audio and the AI-generated voice.
+
+Audio deltas are buffered until a complete transcript and audio are available.
+Follow-ups reuse the existing speaker memory. This does not add full duplex,
+interruption, server VAD or Gemini Live. Failed turns are not replayed because
+a home action may already have run. Hardware validation is pending.
+
 ## DeepSeek API
 
 Get your own key from [DeepSeek Platform](https://platform.deepseek.com/), choose **DeepSeek API**, refresh the model list and save. The initial model is `deepseek-flash`; use the returned list for account availability. This adapter uses the [Responses API](https://api-docs.deepseek.com/guides/responses_api/) at `https://api.deepseek.com` with locally executed HA MCP tools. DeepSeek web search is not enabled in this integration. The OpenAI web-search option applies only to OpenAI.
@@ -95,6 +112,14 @@ The saved Whisper language selects a matching validated catalog in `app/assets/l
 ### Refreshing Home Assistant devices by voice
 
 Default PL/EN/DE/FR/ES/IT/NL sync and status phrases follow the Whisper profile. “Sync devices” refreshes shared entity/device/room metadata, not current state, hardware pairing or HA integrations. Work can continue in the background after a short acknowledgement; the job has a 30-second budget. Concurrent requests share a job; a short repeat reuses its result. Failed refreshes preserve the old catalog. Check Assist exposure for newly added entities. [Command behavior](voice-commands.md). Spoken sync results follow Piper in the same seven languages; the UI locale does not select command or response language.
+
+### Optional OpenAI speech synthesis
+Set `SPOOFOOGLE_TTS=openai` in the speaker process environment and restart it.
+Native reply text (including home details) goes to OpenAI using the saved key or
+OPENAI_API_KEY. Charges apply. Tell listeners that the voice is AI-generated.
+SPOOFOOGLE_TTS_MODEL defaults to gpt-4o-mini-tts and SPOOFOOGLE_TTS_VOICE to coral.
+This uses buffered playback even in streaming mode. Keep Piper installed for
+startup and fallback. Unset SPOOFOOGLE_TTS to restore local speech.
 
 ## Native timers
 
@@ -170,3 +195,28 @@ Music also supports an explicit recognition-language override. Household facts, 
 Factory instructions live in `app/voice_agent/AGENTS.CODE.md` and `instructions.CODE.json`. API error texts and recognition retry vocabulary are in `app/assets/speech_messages/`. They belong to the managed source manifest and worker fingerprint. User edits remain in private configuration; the updater preserves them.
 
 Spoken system messages are in `app/assets/speech_messages/system.json`, with stable identifiers and PL/EN/DE/FR/ES/IT/NL translations. `speech_system_messages.py` only loads/validates the catalog, selects the response language and inserts bounded template arguments such as `count` and `owners`. Message content, punctuation and spaces are preserved. Caller code uses identifiers instead of Polish sentences. Missing language catalogs use EN; unknown message IDs fail rather than being spoken. This is managed source, not a replacement for the user's command or instruction settings.
+
+### Optional OpenAI transcription
+Set `SPOOFOOGLE_STT=openai` in the speaker process environment and restart it.
+This sends voice utterances after local voice detection to OpenAI using the saved
+OpenAI key or OPENAI_API_KEY. API charges apply. Set SPOOFOOGLE_STT_MODEL to
+override gpt-4o-transcribe. The Whisper language setting applies. Keep Whisper
+installed for startup, retries and fallback. Unset the variable to revert.
+
+## Voice providers in the dashboard
+
+Select a speaker (or all speakers), open the speech page, choose **Voice**, and
+use **Voice providers**. Click **Save voice providers** before changing pages.
+Each explicit selection overrides the corresponding service environment variable.
+**Service default** inherits that variable, falling back to the value shown.
+For local audio processing choose Local Whisper, Local Piper and Off. The
+conversation backend may still send text to a cloud service.
+
+For cloud audio, first save an OpenAI API key under AI Assistant. Realtime also
+requires the OpenAI conversation backend. Recognition runs before local command
+routing, so selecting both cloud STT and Realtime can send the same audio twice
+and incur two charges. Select local Whisper to avoid that duplicate upload.
+Local Piper remains available for local commands and synthesis fallback.
+
+See the [offline simulator](nest-mini-simulator.md) to exercise the turn lifecycle
+without a connected speaker.

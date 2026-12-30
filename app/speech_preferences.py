@@ -1,5 +1,5 @@
 """Validated live speech settings shared by Whisper, Piper and the panel."""
-import copy,json,re
+import copy,json,re,os
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 DEFAULT_PROMPT='Nazwy pomieszczeń: gabinet, w gabinecie, biuro, w biurze, łazienka, w łazience, kuchnia, w kuchni, salon, w salonie, sypialnia, w sypialni, garderoba, w garderobie, korytarz, na korytarzu. Polecenia domowe: Włącz światła w gabinecie. Wyłącz światła w gabinecie. Włącz światło w kuchni. Wyłącz światło w kuchni. Jaka jest temperatura w łazience?'
@@ -10,6 +10,24 @@ DEFAULTS={'music_language':'auto','music_aliases':{},'whisper_model':'base','whi
  'piper_voice':'pl_PL-gosia-medium','piper_speed':1.0,'speech_delivery_mode':'buffered',
  'speech_end_silence':0.5,'speech_endpoint_mode':'observe','followup_idle_seconds':4.0}
 DEFAULTS.update(speech_language='pl',whisper_language='pl',voice_command_profiles={})
+
+
+# Empty selection inherits the service environment for existing installations.
+AUDIO_OPTIONS = {
+    'stt': ('local', 'openai'),
+    'tts': ('local', 'openai'),
+    'realtime': ('off', 'openai'),
+    'stt_model': ('gpt-4o-transcribe', 'gpt-4o-mini-transcribe', 'whisper-1'),
+    'tts_model': ('gpt-4o-mini-tts', 'tts-1', 'tts-1-hd'),
+    'tts_voice': ('alloy', 'echo', 'fable', 'onyx', 'nova', 'shimmer', 'coral', 'marin', 'cedar'),
+    'realtime_model': ('gpt-realtime', 'gpt-realtime-mini'),
+    'realtime_voice': ('marin', 'cedar', 'alloy', 'ash', 'coral', 'echo', 'sage', 'shimmer', 'verse'),
+}
+DEFAULTS.update({'audio_' + name: '' for name in AUDIO_OPTIONS})
+
+
+def audio_setting(settings, name, default=''):
+    return settings.get('audio_' + name) or os.getenv('SPOOFOOGLE_' + name.upper(), default)
 
 
 def upgrade(data,inherited=None):
@@ -44,6 +62,11 @@ def validate(data):
  data=upgrade(data)
  if not isinstance(data,dict) or set(data)-set(DEFAULTS):raise ValueError('Nieznane ustawienie mowy.')
  result={**copy.deepcopy(DEFAULTS),**data}
+ for name, choices in AUDIO_OPTIONS.items():
+  value=result['audio_'+name]
+  if value!='' and value not in choices:raise ValueError('Invalid audio setting: '+name)
+ if result['audio_tts_model'] in ('tts-1','tts-1-hd') and result['audio_tts_voice'] not in AUDIO_OPTIONS['tts_voice'][:6]:
+  raise ValueError('Choose a classic voice for this speech model.')
  if result['speech_endpoint_mode'] not in ('vad','observe','hybrid'):raise ValueError('Nieprawidłowy tryb kończenia nasłuchu.')
  if result['speech_delivery_mode'] not in ('buffered','streamed'):raise ValueError('Nieprawidłowy tryb wysyłania mowy.')
  from speech_languages import WHISPER_MODELS,normalize_language

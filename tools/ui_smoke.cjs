@@ -29,6 +29,9 @@ for(const item of [...fixtures.devices.speakers,...fixtures.devices.devices]){
     else if(url.pathname==='/api/state'){
      if(url.searchParams.get('speaker')==='deleted-speaker'){status=400;data={error:'Nieznany głośnik.'};}
      else {data=fixtures[mode==='devices'?'devices':'empty'];if(mcpOverride)data={...data,ai_backend:mcpOverride};}
+    }else if(url.pathname==='/api/settings'){
+     const body=route.request().postDataJSON(),settings=fixtures.devices.settings;
+     data={settings:{...settings,scope:body.speaker_id,revision:'voice-lab-test',speech:{...settings.speech,...body.speech}}};
     }else if(url.pathname==='/api/mcp'){mcpRequests.push(route.request().postDataJSON());mcpOverride={...fixtures[mode==='devices'?'devices':'empty'].ai_backend,mcp_configured:true,revision:'synthetic-mcp-revision'};data={ai_backend:mcpOverride};}
     else if(url.pathname==='/api/mcp/check')data={mcp:{ok:true,message:'Połączenie z Home Assistant potwierdzone. Możesz pobrać pokoje i przygotować głośnik.'}};
     else if(url.pathname==='/api/areas')data={areas:[],devices:[]};
@@ -114,6 +117,22 @@ for(const item of [...fixtures.devices.speakers,...fixtures.devices.devices]){
      if(process.env.MINI_LAYOUT_SCREENSHOT_DIR&&mode==='devices'){await page.screenshot({path:path.join(process.env.MINI_LAYOUT_SCREENSHOT_DIR,uiLanguage+'-'+viewport.width+'-rooms.png'),fullPage:true});}
 
      await page.locator('[data-settings-section=voice]').click();assert(await page.locator('#whisper-form').isVisible());assert(!await page.locator('#whisper-prompt').isVisible(),'recognition hints are advanced');assert(!await page.locator('#local-room-panel').isVisible(),'room management stays in Rooms');
+     if(mode==='devices' && uiLanguage==='en'){
+      const providers=page.locator('#audio-providers-form');
+      assert(await providers.isVisible());
+      for(const [key,value] of Object.entries({stt:'openai',tts:'local',realtime:'openai',realtime_voice:'sage'})){
+       await providers.locator('#audio_'+key).selectOption(value);
+      }
+      const sent=page.waitForRequest(req=>new URL(req.url()).pathname==='/api/settings');
+      await providers.getByRole('button',{name:'Save voice providers'}).click();
+      const payload=(await sent).postDataJSON();
+      assert.equal(payload.speech.audio_stt,'openai');
+      assert.equal(payload.speech.audio_tts,'local');
+      assert.equal(payload.speech.audio_realtime,'openai');
+      assert.equal(payload.speech.audio_realtime_voice,'sage');
+      assert(payload.expected_revision);
+      await page.waitForFunction(()=>!savingSettings && !dirtyForms.has('audio-providers-form'));
+     }
      const draft=await page.evaluate(async()=>{const form=document.querySelector('#piper-form'),speed=form.querySelector('#piper-speed'),before=speed.value;form.dataset.revision='unsaved-original-version';speed.value='1.15';dirtyForms.add(form.id);dirty=true;await refresh({background:true});const result={same:form===document.querySelector('#piper-form'),value:speed.value,revision:form.dataset.revision};speed.value=before;dirtyForms.clear();dirty=false;await refresh();return result;});
      assert.deepEqual(draft,{same:true,value:'1.15',revision:'unsaved-original-version'},'live updates preserve unsaved fields and their conflict-check revision');
 
